@@ -2,7 +2,7 @@
   "name": "mcp-immostage",
   "version": "1.0.0",
   "mcpName": "io.github.LarryWalkerDEV/immostage",
-  "description": "MCP Server for AI Virtual Staging - stage rooms, beautify floor plans, classify images, optimize listings",
+  "description": "MCP Server for ImmoStage - virtual staging, floor plans, property text, Exposé PDF, social posts, clip and video, with one download page",
   "type": "module",
   "main": "dist/transport.js",
   "scripts": {
@@ -19,7 +19,9 @@
     "PropTech",
     "immobilien",
     "floor-plan",
-    "ai-staging"
+    "ai-staging",
+    "expose",
+    "social-media"
   ],
   "author": "ImmoStage <goerz@immostage.ai>",
   "license": "MIT",
