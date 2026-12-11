@@ -60,8 +60,10 @@ export function registerStartProject(server: McpServer, apiKey: string) {
           out += `\n\nClaude.ai: Geben Sie dem Nutzer diese Upload-Seite (24 Stunden gültig), er zieht die Fotos hinein: ${up.data.uploadPageUrl}`;
         }
         const types = new Map(files.map((f) => [f.name, f.content_type]));
+        // Dateinamen kommen vom Nutzer: POSIX-sicher in einfache Anführungszeichen setzen.
+        const sq = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
         const lines = (up.data.uploads ?? []).map(
-          (u) => `curl -sS -X PUT -H "Content-Type: ${types.get(u.name) ?? 'image/jpeg'}" --data-binary @"${u.name}" "${u.signedUrl}"`
+          (u) => `curl -sS -X PUT -H ${sq('Content-Type: ' + (types.get(u.name) ?? 'image/jpeg'))} --data-binary @${sq(u.name)} ${sq(u.signedUrl)}`
         );
         if (lines.length) out += `\n\nClaude Code: führen Sie pro Datei aus:\n${lines.join('\n')}`;
       }
