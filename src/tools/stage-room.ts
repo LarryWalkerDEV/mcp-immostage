@@ -19,9 +19,10 @@ export function registerStageRoom(server: McpServer, apiKey: string) {
       room_type: z
         .enum(['living_room', 'bedroom', 'kitchen', 'bathroom', 'office', 'other'])
         .describe('Raumtyp'),
+      mode: z.enum(['einrichten', 'entruempeln', 'leeren', 'renovieren']).optional().describe('Standard: einrichten'),
     },
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    async ({ property_name, image_url, image_base64, style, room_type }) => {
+    async ({ property_name, image_url, image_base64, style, room_type, mode }) => {
       // 1) ensure project (= property listing)
       const proj = await callApp<{ projectId?: string; error?: string }>(
         '/api/mcp/project',
@@ -48,6 +49,7 @@ export function registerStageRoom(server: McpServer, apiKey: string) {
         imageBase64: image_base64,
         style,
         roomType: room_type,
+        mode,
       });
 
       if (stage.data.code === 'UPGRADE_REQUIRED') {

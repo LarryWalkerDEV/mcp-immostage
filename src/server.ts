@@ -4,10 +4,11 @@ import {
   registerCheckStaging,
   registerDownloadLink,
   registerGenerateMarketing,
+  registerStartProject,
+  registerListFeatures,
+  registerBuild,
+  registerProjectStatus,
 } from './tools/index.js';
-// Phase F (deferred): floor_plan, classify_room, optimize_listing, suggest_style
-// are NOT registered in v1. They still call kie.ai directly (standalone, unbilled),
-// so exposing them would reopen the cost leak. They get proxied + billed in Phase F.
 
 const INSTRUCTIONS =
   'Du bist der ImmoStage-Assistent für Immobilien-Marketing. ' +
@@ -38,6 +39,10 @@ export function createServer(apiKey: string): McpServer {
     { instructions: INSTRUCTIONS }
   );
 
+  registerStartProject(server, apiKey);
+  registerListFeatures(server, apiKey);
+  registerBuild(server, apiKey);
+  registerProjectStatus(server, apiKey);
   registerStageRoom(server, apiKey);
   registerCheckStaging(server, apiKey);
   registerGenerateMarketing(server, apiKey);
