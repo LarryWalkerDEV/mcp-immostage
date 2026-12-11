@@ -66,4 +66,20 @@ describe('POST /api/mcp without Authorization', () => {
     );
     expect(res.headers['Access-Control-Expose-Headers']).toContain('WWW-Authenticate');
   });
+
+  it('returns 401 with the same WWW-Authenticate for a junk token', async () => {
+    const req = {
+      method: 'POST',
+      headers: { host: 'mcp.immostage.ai', authorization: 'Bearer junk-token' },
+      body: { jsonrpc: '2.0', method: 'initialize', id: 1, params: {} },
+    } as unknown as VercelRequest;
+    const res = mockRes();
+
+    await mcpHandler(req, res as unknown as VercelResponse);
+
+    expect(res.statusCode).toBe(401);
+    expect(res.headers['WWW-Authenticate']).toMatch(
+      /^Bearer resource_metadata="https:\/\/mcp\.immostage\.ai\/\.well-known\/oauth-protected-resource"$/
+    );
+  });
 });
