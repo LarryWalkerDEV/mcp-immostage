@@ -34,7 +34,7 @@ export function registerListFeatures(server: McpServer, apiKey: string) {
 
       const groups = new Map<string, string[]>();
       for (const x of res.data.features ?? []) {
-        const mark = x.availability === 'manual' || x.availability === 'action_required' ? 'Hinweis' : x.allowed ? '✓' : 'Pro';
+        const mark = x.availability === 'manual' || x.availability === 'action_required' ? 'Hinweis' : x.allowed ? '✓' : 'Upgrade';
         const extra = [x.key ? `key: ${x.key}` : null, x.note, !x.allowed ? x.reason : null, !x.allowed ? x.upgradeUrl : null]
           .filter(Boolean)
           .join(' – ');

@@ -16,9 +16,9 @@ export function failure(res: AppRes, fallback: string) {
 }
 
 /** Legt das Projekt für property_name an bzw. findet es wieder. */
-export async function resolveProject(apiKey: string, name: string) {
-  const proj = await callApp<{ projectId?: string; error?: string }>('/api/mcp/project', apiKey, { name });
-  return proj.ok && proj.data.projectId
-    ? { projectId: proj.data.projectId }
-    : { error: text(proj.data.error || 'Immobilie nicht gefunden.', true) };
+export async function resolveProject(apiKey: string, name: string, create = true) {
+  const proj = await callApp<{ projectId?: string; error?: string; code?: string }>('/api/mcp/project', apiKey, create ? { name } : { name, create: false });
+  if (proj.ok && proj.data.projectId) return { projectId: proj.data.projectId };
+  const notFound = proj.data.code === 'PROJECT_NOT_FOUND' ? 'Projekt nicht gefunden. Bitte zuerst start_project aufrufen.' : null;
+  return { error: text(proj.data.error || notFound || 'Immobilie nicht gefunden.', true) };
 }

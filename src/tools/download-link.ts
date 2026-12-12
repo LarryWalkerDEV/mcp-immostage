@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { callApp, APP_URL } from '../lib/app-client.js';
+import { resolveProject } from './util.js';
 
 /**
  * get_download_link — returns the customer-facing download website for a property.
@@ -18,15 +19,9 @@ export function registerDownloadLink(server: McpServer, apiKey: string) {
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async ({ property_name }) => {
       // Resolve (or reuse) the project for this property.
-      const proj = await callApp<{ projectId?: string; error?: string }>('/api/mcp/project', apiKey, {
-        name: property_name,
-      });
-      if (!proj.ok || !proj.data.projectId) {
-        return {
-          content: [{ type: 'text' as const, text: proj.data.error || 'Immobilie nicht gefunden.' }],
-          isError: true,
-        };
-      }
+      const p = await resolveProject(apiKey, property_name, false);
+      if (p.error) return p.error;
+      const proj = { data: { projectId: p.projectId } };
 
       const share = await callApp<{ shareUrl?: string; expiresAt?: string; error?: string }>(
         '/api/mcp/share',

@@ -103,7 +103,7 @@ describe('list_features', () => {
     };
     const r = await call('list_features', {});
     expect(r.text).toContain('[✓] Virtuelles Home Staging');
-    expect(r.text).toContain('[Pro] Immobilien-Video Pro');
+    expect(r.text).toContain('[Upgrade] Immobilien-Video Pro');
     expect(r.text).toContain('schließen sich pro Inserat aus');
   });
 });

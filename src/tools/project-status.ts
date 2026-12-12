@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { callApp } from '../lib/app-client.js';
 import { text, failure, resolveProject } from './util.js';
 
-type Feat = { status: string; url?: string; urls?: string[]; progress?: { completed: number; total: number }; error?: string };
+type Feat = { status: string; url?: string; urls?: string[]; progress?: { completed: number; total: number }; error?: string; reason?: string; items?: { name?: string; url?: string }[] };
 
 const STATUS_DE: Record<string, string> = {
   not_requested: 'nicht angefordert',
@@ -23,7 +23,7 @@ export function registerProjectStatus(server: McpServer, apiKey: string) {
     { property_name: z.string().describe('Name/Adresse der Immobilie, wie bei start_project') },
     { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     async ({ property_name }) => {
-      const p = await resolveProject(apiKey, property_name);
+      const p = await resolveProject(apiKey, property_name, false);
       if (p.error) return p.error;
       const res = await callApp<{ done?: boolean; features?: Record<string, Feat>; build?: { notes?: string[] } | null; error?: string }>(
         '/api/mcp/project-status',
@@ -38,7 +38,9 @@ export function registerProjectStatus(server: McpServer, apiKey: string) {
         .map(([k, v]) => {
           const prog = v.progress ? ` ${v.progress.completed}/${v.progress.total}` : '';
           const link = v.url ?? v.urls?.join(', ');
-          return `- ${k}: ${STATUS_DE[v.status] ?? v.status}${prog}${link ? ` – ${link}` : ''}${v.error ? ` (${v.error})` : ''}`;
+          const why = v.error ?? (v.status === 'skipped' ? v.reason : undefined);
+          const items = (v.items ?? []).filter((i) => i.url).map((i) => `\n  - ${i.name ?? 'Raum'}: ${i.url}`).join('');
+          return `- ${k}: ${STATUS_DE[v.status] ?? v.status}${prog}${link ? ` – ${link}` : ''}${why ? ` (${why})` : ''}${items}`;
         });
       let out = lines.join('\n') || 'Noch nichts gestartet. Rufen Sie build auf.';
       const notes = res.data.build?.notes ?? [];

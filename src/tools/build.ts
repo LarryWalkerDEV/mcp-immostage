@@ -51,11 +51,11 @@ export function registerBuild(server: McpServer, apiKey: string) {
       furnished_mode: z.enum(['skip', 'entruempeln', 'leeren', 'renovieren']).optional().describe('Umgang mit bereits möblierten Fotos (Standard: skip)'),
       expose_template: z.enum(['vanguard', 'heritage', 'glass', 'noir', 'editorial']).optional(),
       property_facts: PropertyFacts.optional(),
-      image_urls: z.array(z.string().url()).max(40).optional().describe('Öffentliche Foto-URLs, zusätzlich zu hochgeladenen Dateien'),
+      image_urls: z.array(z.string().url().startsWith('https://')).max(40).optional().describe('Öffentliche Foto-URLs, zusätzlich zu hochgeladenen Dateien'),
     },
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async ({ property_name, features, style, furnished_mode, expose_template, property_facts, image_urls }) => {
-      const p = await resolveProject(apiKey, property_name);
+      const p = await resolveProject(apiKey, property_name, false);
       if (p.error) return p.error;
 
       const keys = [...new Set(features.flatMap((k) => (k === 'expose_generator' ? EXPOSE_GENERATOR : [k])))];
