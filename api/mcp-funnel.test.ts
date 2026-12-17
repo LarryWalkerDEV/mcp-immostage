@@ -67,6 +67,14 @@ describe('funnel: connect attempt on 401', () => {
     expect(res.statusCode).toBe(401);
   });
 
+  it('only the initialize handshake counts: other unauthenticated calls send nothing', async () => {
+    const res = mockRes();
+    const req = { ...unauthReq(), body: { jsonrpc: '2.0', method: 'tools/list', id: 2 } } as unknown as VercelRequest;
+    await mcpHandler(req, res as unknown as VercelResponse);
+    expect(res.statusCode).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('sends nothing without MCP_EVENT_SECRET', async () => {
     delete process.env.MCP_EVENT_SECRET;
     const res = mockRes();

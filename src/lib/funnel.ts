@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { APP_URL } from './app-client.js';
+import { checkRateLimit } from './rate-limit.js';
 
 /**
  * Funnel events for the steps before the first tool call (connector added in Claude, tool list
@@ -59,14 +60,19 @@ async function post(body: Record<string, unknown>, headers: Record<string, strin
 export async function reportConnectAttempt(req: { headers: Record<string, string | string[] | undefined>; body?: unknown }): Promise<void> {
   const secret = process.env.MCP_EVENT_SECRET;
   if (!secret) return; // ponytail: no shared secret configured -> no anonymous events (the app would refuse them anyway)
+  // Only the handshake counts as an attempt: any other unauthenticated POST must not become a DB row.
+  if (!rpcMethods(req.body).includes('initialize')) return;
   const ua = String(req.headers['user-agent'] ?? '');
+  const id = anonId(clientIp(req.headers), ua, secret);
+  // Same limiter as keyed calls (fails open without Redis): a 401 flood must not flood user_events.
+  if (!(await checkRateLimit(`anon:${id}`)).allowed) return;
   await post(
     {
       type: 'mcp.connect_attempt',
       client: clientName(req.body),
       ua: uaFamily(ua),
       hasBearer: String(req.headers.authorization ?? '').startsWith('Bearer '),
-      anonId: anonId(clientIp(req.headers), ua, secret),
+      anonId: id,
     },
     { 'x-mcp-event-secret': secret }
   );
