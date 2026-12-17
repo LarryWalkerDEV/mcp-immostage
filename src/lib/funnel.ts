@@ -65,7 +65,9 @@ export async function reportConnectAttempt(req: { headers: Record<string, string
   const ua = String(req.headers['user-agent'] ?? '');
   const id = anonId(clientIp(req.headers), ua, secret);
   // Same limiter as keyed calls (fails open without Redis): a 401 flood must not flood user_events.
-  if (!(await checkRateLimit(`anon:${id}`)).allowed) return;
+  // Keyed on the IP alone: a changing User-Agent must not buy a fresh budget.
+  const ipKey = createHash('sha256').update(`${secret}:${clientIp(req.headers)}`).digest('hex').slice(0, 16);
+  if (!(await checkRateLimit(`anon:${ipKey}`)).allowed) return;
   await post(
     {
       type: 'mcp.connect_attempt',
