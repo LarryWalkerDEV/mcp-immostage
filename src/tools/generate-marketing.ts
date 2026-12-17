@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { callApp } from '../lib/app-client.js';
+import { failure } from './util.js';
 
 /**
  * generate_marketing — after rooms are staged, generate the full marketing set:
@@ -17,10 +18,11 @@ export function registerGenerateMarketing(server: McpServer, apiKey: string) {
     },
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async ({ property_name }) => {
-      const proj = await callApp<{ projectId?: string; error?: string }>('/api/mcp/project', apiKey, {
+      const proj = await callApp<{ projectId?: string; error?: string; code?: string; checkoutUrl?: string }>('/api/mcp/project', apiKey, {
         name: property_name,
       });
       if (!proj.ok || !proj.data.projectId) {
+        if (proj.data.code === 'UPGRADE_REQUIRED') return failure(proj, '')!;
         return {
           content: [{ type: 'text' as const, text: proj.data.error || 'Immobilie nicht gefunden.' }],
           isError: true,

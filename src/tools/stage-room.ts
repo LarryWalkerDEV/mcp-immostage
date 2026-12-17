@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { callApp } from '../lib/app-client.js';
+import { failure } from './util.js';
 
 /**
  * stage_room — thin proxy to the ImmoStage app. All compute + billing happen
@@ -24,12 +25,14 @@ export function registerStageRoom(server: McpServer, apiKey: string) {
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     async ({ property_name, image_url, image_base64, style, room_type, mode }) => {
       // 1) ensure project (= property listing)
-      const proj = await callApp<{ projectId?: string; error?: string }>(
+      const proj = await callApp<{ projectId?: string; error?: string; code?: string; checkoutUrl?: string }>(
         '/api/mcp/project',
         apiKey,
         { name: property_name }
       );
       if (!proj.ok || !proj.data.projectId) {
+        // Inserat cap: keep the checkout link (failure() turns UPGRADE_REQUIRED into text + link).
+        if (proj.data.code === 'UPGRADE_REQUIRED') return failure(proj, '')!;
         return {
           content: [{ type: 'text' as const, text: proj.data.error || 'Projekt konnte nicht angelegt werden.' }],
           isError: true,

@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { createServer } from '../src/server.js';
 import { validateApiKey } from '../src/middleware/auth.js';
 import { checkRateLimit } from '../src/lib/rate-limit.js';
+import { reportConnectAttempt, reportToolsListed, rpcMethods } from '../src/lib/funnel.js';
 
 export const config = {
   maxDuration: 120,
@@ -29,6 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Auth check (mandatory — the app is the real authority for billing)
     const auth = validateApiKey(req.headers.authorization as string | undefined);
     if (!auth.valid) {
+      await reportConnectAttempt(req);
       // RFC 9728: point OAuth-capable clients (Claude) at the resource metadata
       res.setHeader(
         'WWW-Authenticate',
@@ -49,6 +51,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } catch (rateLimitError) {
       console.warn('Rate limit check failed, allowing request:', rateLimitError);
     }
+
+    if (rpcMethods(req.body).includes('tools/list')) await reportToolsListed(auth.apiKey!, req.body);
 
     // Create stateless MCP server + transport (thread the validated key)
     const server = createServer(auth.apiKey!);
